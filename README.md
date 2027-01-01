@@ -96,6 +96,33 @@ SwiftUI popover / settings / black-screen overlay (created on demand)
 - `Scripts/setup-signing.sh`: one-time local certificate guidance.
 - `Scripts/build-icon.sh`: local 16–1024 px icon generation with `sips` and `iconutil`.
 
+## Status and handoff notes (2027-01-01)
+
+Memory work is best-effort. There is **no hard target to match Mos's ~20 MB**; the aim is to stay light, private, and simple.
+
+Done in this pass:
+
+- Routine system-memory sampling no longer reads Mote's own footprint (`MemoryProbe.read()` leaves it at 0). `MemoryProbe.currentProcessFootprint()` is called once when the popover or settings window opens, and by the one-shot `mote-probe`.
+- The permanent menu bar entry is an AppKit `NSStatusItem`; the SwiftUI popover, settings window, and their hosting views are created on demand and released after closing.
+- The entry point is pure AppKit with a main menu providing Close Window (`⌘W`) and Quit Mote (`⌘Q`).
+- The app icon is built from `Resources/AppIconSource.png.base64` into a 16–1024 px `.icns` on every build.
+
+Verified so far:
+
+- `make test`: 9 tests pass.
+- After closing settings with `⌘W` the process stays alive in the menu bar and the 3 s / 9 s samplers keep running.
+- `/Applications/Mote.app` is still signed with the same `Mote Local Development` certificate (designated-requirement leaf hash unchanged), and its bundled `AppIcon.icns` matches the generated file byte for byte.
+
+Not yet verified — pick up here:
+
+- A trustworthy idle "menu-bar only" footprint reading. Activity Monitor showed stale rows during testing; its memory column is not the same metric as the app's `phys_footprint`, so do not compare those numbers directly.
+- Manual UI regression through the new AppKit entry: popover opens on click, has the right size, closes, reopens; then keyboard cleaning, black-screen cleaning, and `Esc` exit.
+
+Ideas if continuing:
+
+- Profile with Instruments (Allocations / VM Tracker) before making further memory changes; do not add timers or polling for it.
+- DMG / GitHub Release packaging for non-developers is not set up yet.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
