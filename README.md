@@ -29,9 +29,14 @@ make probe      # Read real memory and temperature data once
 make icon       # Rebuild the Retina .icns with system tools
 make install    # Build, sign, and install /Applications/Mote.app
 make run        # Build, install, and launch the installed app
+make dmg        # Build a compressed DMG with a drag-to-Applications entry
 ```
 
 For subsequent updates, always use `make run` or `Scripts/build-app.sh --open`. Do not launch the unsigned executable in `.build` for normal use.
+
+### DMG installation
+
+Download the Apple Silicon DMG from [GitHub Releases](https://github.com/Leonsk365/Mote/releases), open it, and drag **Mote.app** onto **Applications**. The release is self-signed and not notarized, so another Mac may ask for confirmation before opening it; only continue if you trust the source of the build.
 
 ### Stable local signing — grant permissions once
 
@@ -96,6 +101,7 @@ AppKit popover / settings / black-screen overlay (created on demand)
 - `Scripts/build-app.sh`: reproducible release packaging and stable signing.
 - `Scripts/setup-signing.sh`: one-time local certificate guidance.
 - `Scripts/build-icon.sh`: local 16–1024 px icon generation with `sips` and `iconutil`.
+- `Scripts/build-dmg.sh`: reproducible compressed DMG packaging with the signed app and an `/Applications` symlink.
 
 ## Status and handoff notes (2027-01-01)
 
@@ -117,10 +123,7 @@ Verified so far:
 - The native menu was visually checked with live memory and temperature data, and Settings opens at the top section with scrolling working.
 - Black-screen cleaning opened and exited correctly. Keyboard cleaning started and stopped through the native controls.
 - The installed `AppIcon.icns` matches the generated file byte for byte, and signing still uses the same `Mote Local Development` certificate and bundle ID.
-
-Ideas if continuing:
-
-- DMG / GitHub Release packaging for non-developers is not set up yet.
+- `make dmg`: DMG integrity verification passed; the mounted image contains the signed app and a working `/Applications` symlink.
 
 ## License
 

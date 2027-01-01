@@ -1,4 +1,4 @@
-.PHONY: test probe icon build install run
+.PHONY: test probe icon build install run dmg
 
 test:
 	swift test --disable-sandbox
@@ -17,3 +17,6 @@ install:
 
 run:
 	sh Scripts/build-app.sh --open
+
+dmg:
+	sh Scripts/build-dmg.sh
