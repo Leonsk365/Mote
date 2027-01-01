@@ -53,7 +53,7 @@ struct MenuContentView: View {
                 )
             }
 
-            if let footprint = model.memory?.processFootprintBytes, footprint > 0 {
+            if let footprint = model.processFootprintBytes {
                 Text("Mote 自身物理内存 \(ByteFormatting.string(footprint))")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -127,6 +127,7 @@ struct MenuContentView: View {
         }
         .padding(16)
         .frame(width: 350)
+        .onAppear { model.refreshProcessFootprint() }
     }
 }
 

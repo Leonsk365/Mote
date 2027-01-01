@@ -5,8 +5,11 @@ import ServiceManagement
 @MainActor
 final class AppModel: ObservableObject {
     @Published var memory: MemorySnapshot?
+    @Published private(set) var processFootprintBytes: UInt64?
     @Published var temperature = TemperatureSnapshot(samples: [], message: "正在读取…")
-    @Published var notice: String?
+    @Published var notice: String? {
+        didSet { onStatusItemUpdate?() }
+    }
     @Published var accessibilityGranted = false
     @Published var inputMonitoringGranted = false
     @Published var isKeyboardLocked = false
@@ -36,6 +39,7 @@ final class AppModel: ObservableObject {
         }
     }
 
+    var onStatusItemUpdate: (() -> Void)?
     let scrollReverser = ScrollReverser()
     private let keyboardLock = KeyboardLock()
     private let systemMonitor = SystemMonitor()
@@ -75,6 +79,7 @@ final class AppModel: ObservableObject {
             DispatchQueue.main.async {
                 self?.memory = sample.memory
                 self?.temperature = sample.temperature
+                self?.onStatusItemUpdate?()
             }
         }
 
@@ -127,6 +132,16 @@ final class AppModel: ObservableObject {
 
     func showSettings() {
         settingsWindow.show(model: self)
+        // Measure after the new window has had one turn to lay out. This is a
+        // one-shot read, not part of the recurring system-memory sampler.
+        DispatchQueue.main.async { [weak self] in
+            self?.refreshProcessFootprint()
+        }
+    }
+
+    func refreshProcessFootprint() {
+        let bytes = MemoryProbe.currentProcessFootprint()
+        processFootprintBytes = bytes > 0 ? bytes : nil
     }
 
     func toggleKeyboardCleaning() {
@@ -155,6 +170,7 @@ final class AppModel: ObservableObject {
         isKeyboardLocked = true
         cleaningEndDate = Date().addingTimeInterval(TimeInterval(cleaningDurationSeconds))
         remainingSeconds = cleaningDurationSeconds
+        onStatusItemUpdate?()
         countdownTimer?.invalidate()
         countdownTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.updateCountdown() }
@@ -168,6 +184,7 @@ final class AppModel: ObservableObject {
         keyboardLock.stop()
         isKeyboardLocked = false
         remainingSeconds = 0
+        onStatusItemUpdate?()
     }
 
     func toggleBlackScreen() {

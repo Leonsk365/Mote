@@ -70,6 +70,12 @@ final class MemorySnapshotTests: XCTestCase {
         XCTAssertEqual(snapshot.availableBytes, 0)
         XCTAssertEqual(snapshot.usedPercentage, 100)
     }
+
+    func testRoutineReadDoesNotIncludeProcessFootprint() {
+        let snapshot = MemoryProbe.read()
+        XCTAssertNotNil(snapshot)
+        XCTAssertEqual(snapshot?.processFootprintBytes, 0)
+    }
 }
 
 final class TemperatureSnapshotTests: XCTestCase {

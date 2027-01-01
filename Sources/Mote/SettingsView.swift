@@ -76,10 +76,10 @@ struct SettingsView: View {
                 LabeledContent("网络请求", value: "无")
                 LabeledContent("第三方依赖", value: "无")
                 LabeledContent("历史采样", value: "不保存")
-                if let footprint = model.memory?.processFootprintBytes {
-                    LabeledContent("Mote 物理内存", value: ByteFormatting.string(footprint))
+                if let footprint = model.processFootprintBytes {
+                    LabeledContent("Mote 物理内存（本次打开）", value: ByteFormatting.string(footprint))
                 }
-                Text("内存每 3 秒采样一次，温度每 9 秒采样一次，只保留最新值。Apple Silicon 温度依赖系统热传感器接口；不可用时显示原因，不生成估算值。")
+                Text("系统内存每 3 秒采样一次，温度每 9 秒采样一次，只保留最新值。Mote 自身占用仅在打开面板或设置时读取一次，不参与周期采样。Apple Silicon 温度依赖系统热传感器接口；不可用时显示原因，不生成估算值。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

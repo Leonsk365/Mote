@@ -1,7 +1,7 @@
 import Foundation
 import MoteCore
 
-if let memory = MemoryProbe.read() {
+if let memory = MemoryProbe.read(includeProcessFootprint: true) {
     print("Memory: \(ByteFormatting.string(memory.usedBytes)) / \(ByteFormatting.string(memory.totalBytes)) (\(String(format: "%.1f", memory.usedPercentage))%)")
     print("App footprint: \(ByteFormatting.string(memory.processFootprintBytes))")
 } else {

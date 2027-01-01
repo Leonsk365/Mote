@@ -44,7 +44,9 @@ public struct MemorySnapshot: Equatable, Sendable {
 }
 
 public enum MemoryProbe {
-    public static func read() -> MemorySnapshot? {
+    /// Routine system-memory sampling does not inspect Mote itself. The process
+    /// footprint is opt-in for the one-shot probe or an explicitly opened UI.
+    public static func read(includeProcessFootprint: Bool = false) -> MemorySnapshot? {
         var pageSize: vm_size_t = 0
         guard host_page_size(mach_host_self(), &pageSize) == KERN_SUCCESS else { return nil }
 
@@ -71,11 +73,11 @@ public enum MemoryProbe {
             wiredPages: UInt64(statistics.wire_count),
             compressorPages: UInt64(statistics.compressor_page_count),
             freePages: UInt64(statistics.free_count),
-            processFootprintBytes: processFootprint()
+            processFootprintBytes: includeProcessFootprint ? currentProcessFootprint() : 0
         )
     }
 
-    private static func processFootprint() -> UInt64 {
+    public static func currentProcessFootprint() -> UInt64 {
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(
             MemoryLayout<task_vm_info_data_t>.stride / MemoryLayout<integer_t>.stride
