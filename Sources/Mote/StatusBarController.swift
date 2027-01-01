@@ -1,8 +1,7 @@
 import AppKit
-import SwiftUI
 
-/// AppKit owns the permanent status item. SwiftUI is loaded only while the
-/// popover is visible, avoiding a persistent MenuBarExtra rendering service.
+/// AppKit owns both the permanent status item and the on-demand popover,
+/// avoiding SwiftUI framework and rendering-cache overhead in the resident app.
 @MainActor
 final class StatusBarController: NSObject, NSPopoverDelegate {
     private let model: AppModel
@@ -57,11 +56,9 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
         popover.behavior = .transient
         popover.delegate = self
 
-        let controller = NSHostingController(
-            rootView: MenuContentView().environmentObject(model)
-        )
-        let fittingSize = controller.sizeThatFits(in: CGSize(width: 350, height: 2_000))
-        popover.contentSize = NSSize(width: 350, height: fittingSize.height)
+        let controller = MenuContentViewController(model: model)
+        controller.updatePreferredContentSize()
+        popover.contentSize = controller.preferredContentSize
         popover.contentViewController = controller
         self.popover = popover
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)

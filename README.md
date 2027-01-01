@@ -1,6 +1,6 @@
 # Mote
 
-A small, local-first macOS menu bar utility for external mouse scrolling, safe keyboard cleaning, black-screen cleaning, and memory / temperature monitoring. Native SwiftUI + AppKit, with **zero third-party dependencies, zero telemetry, and no network requests**.
+A small, local-first macOS menu bar utility for external mouse scrolling, safe keyboard cleaning, black-screen cleaning, and memory / temperature monitoring. Native AppKit with **zero third-party dependencies, zero telemetry, and no network requests**. The resident process does not link SwiftUI.
 
 Mote is an independent implementation inspired by the needs served by Mos and Stats. It does not copy their source code.
 
@@ -12,6 +12,7 @@ Mote is an independent implementation inspired by the needs served by Mos and St
 - **Memory monitor**: used memory, physical memory, and memory percentage, with Mote's own physical footprint measured once when the panel or settings opens. Used memory follows the Activity Monitor-style calculation: App Memory + Wired Memory + Compressed Memory. System sampling occurs every 3 seconds; Mote's own footprint is excluded from periodic sampling, and no history is retained.
 - **Temperature monitor**: reads real thermal HID sensors every 9 seconds on supported Apple Silicon Macs. No `sudo`, `powermetrics`, helper daemon, or estimated values. Unsupported systems show an explanation instead of a fake temperature.
 - **Optional launch at login**: uses `SMAppService`, with no custom LaunchAgent installer.
+- **Menu-bar only**: Settings and cleaning windows do not create a Dock icon; Mote remains an accessory app throughout its lifecycle.
 
 ## Requirements
 
@@ -67,7 +68,7 @@ The scroll reverser and keyboard cleaner use local Quartz event taps. Mote does 
 
 ```text
 AppKit status item (permanent)
-SwiftUI popover / settings / black-screen overlay (created on demand)
+AppKit popover / settings / black-screen overlay (created on demand)
                        │
                  AppModel (MainActor)
           ┌────────────┼─────────────┐
@@ -78,7 +79,7 @@ SwiftUI popover / settings / black-screen overlay (created on demand)
                        Mach APIs          local IOKit HID APIs
 ```
 
-- The permanent menu bar entry is an AppKit `NSStatusItem`. Its SwiftUI popover is created on click and released after closing; settings likewise release their hosting view and window resources.
+- The permanent menu bar entry is an AppKit `NSStatusItem`. Its native AppKit popover is created on click and released after closing; settings likewise release their view controller, content view, and window resources.
 - Only the latest memory and temperature samples are held in memory.
 - Periodic system-memory samples do not query Mote's own footprint. That value is read once when the menu or settings opens.
 - Preferences are stored locally with `UserDefaults`. Pre-cleaning built-in brightness is saved locally only to restore it after cleaning or a forced quit.
@@ -102,25 +103,23 @@ Memory work is best-effort. There is **no hard target to match Mos's ~20 MB**; t
 
 Done in this pass:
 
-- Routine system-memory sampling no longer reads Mote's own footprint (`MemoryProbe.read()` leaves it at 0). `MemoryProbe.currentProcessFootprint()` is called once when the popover or settings window opens, and by the one-shot `mote-probe`.
-- The permanent menu bar entry is an AppKit `NSStatusItem`; the SwiftUI popover, settings window, and their hosting views are created on demand and released after closing.
-- The entry point is pure AppKit with a main menu providing Close Window (`⌘W`) and Quit Mote (`⌘Q`).
-- The app icon is built from `Resources/AppIconSource.png.base64` into a 16–1024 px `.icns` on every build.
+- Replaced the remaining SwiftUI popover, settings form, and black-screen content with native AppKit views and view controllers. `AppModel` now publishes lightweight state notifications instead of using `@Published`.
+- Mote now remains a menu-bar-only accessory app even while Settings or cleaning windows are visible, so it does not add a Dock icon.
+- The release executable no longer links SwiftUI (checked with `otool -L`). This avoids its framework and rendering-cache overhead in the long-running menu-bar process.
+- Settings releases both its content view controller and content view when closed. Routine system-memory sampling still never queries Mote's own footprint.
+- Replaced the app icon with the supplied speedometer artwork. Its compact 1024 px Base64 source builds the complete 16–1024 px `.icns` locally.
+- Local builds pass `--disable-sandbox` to SwiftPM because this Mac's compiler sandbox could not launch `swift-plugin-server`. The app has no third-party packages or macros of its own.
 
 Verified so far:
 
 - `make test`: 9 tests pass.
-- After closing settings with `⌘W` the process stays alive in the menu bar and the 3 s / 9 s samplers keep running.
-- `/Applications/Mote.app` is still signed with the same `Mote Local Development` certificate (designated-requirement leaf hash unchanged), and its bundled `AppIcon.icns` matches the generated file byte for byte.
-
-Not yet verified — pick up here:
-
-- A trustworthy idle "menu-bar only" footprint reading. Activity Monitor showed stale rows during testing; its memory column is not the same metric as the app's `phys_footprint`, so do not compare those numbers directly.
-- Manual UI regression through the new AppKit entry: popover opens on click, has the right size, closes, reopens; then keyboard cleaning, black-screen cleaning, and `Esc` exit.
+- Activity Monitor showed approximately **27–32 MB** during native-UI checks; Mote's own `phys_footprint` read approximately **25.5–36.3 MB** across menu and settings states. These metrics are not identical and vary with UI state. The earlier SwiftUI build measured 82.8 MiB menu-only RSS and 100.1 MiB after Settings on the same Mac.
+- The native menu was visually checked with live memory and temperature data, and Settings opens at the top section with scrolling working.
+- Black-screen cleaning opened and exited correctly. Keyboard cleaning started and stopped through the native controls.
+- The installed `AppIcon.icns` matches the generated file byte for byte, and signing still uses the same `Mote Local Development` certificate and bundle ID.
 
 Ideas if continuing:
 
-- Profile with Instruments (Allocations / VM Tracker) before making further memory changes; do not add timers or polling for it.
 - DMG / GitHub Release packaging for non-developers is not set up yet.
 
 ## License

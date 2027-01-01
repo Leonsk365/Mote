@@ -23,7 +23,7 @@ case "$IDENTITIES" in
     *) sh "$ROOT/Scripts/setup-signing.sh" ;;
 esac
 
-swift build -c release --product Mote
+swift build --disable-sandbox -c release --product Mote
 BINARY="$ROOT/.build/release/Mote"
 STAGE="$ROOT/dist/Mote.app"
 CONTENTS="$STAGE/Contents"

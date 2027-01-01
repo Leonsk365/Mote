@@ -2,41 +2,56 @@ import Foundation
 import MoteCore
 import ServiceManagement
 
+extension Notification.Name {
+    static let moteStateDidChange = Notification.Name("app.mote.state-did-change")
+}
+
 @MainActor
-final class AppModel: ObservableObject {
-    @Published var memory: MemorySnapshot?
-    @Published private(set) var processFootprintBytes: UInt64?
-    @Published var temperature = TemperatureSnapshot(samples: [], message: "正在读取…")
-    @Published var notice: String? {
-        didSet { onStatusItemUpdate?() }
+final class AppModel {
+    var memory: MemorySnapshot? { didSet { publishState() } }
+    private(set) var processFootprintBytes: UInt64? { didSet { publishState() } }
+    var temperature = TemperatureSnapshot(samples: [], message: "正在读取…") {
+        didSet { publishState() }
     }
-    @Published var accessibilityGranted = false
-    @Published var inputMonitoringGranted = false
-    @Published var isKeyboardLocked = false
-    @Published var remainingSeconds = 0
-    @Published var isBlackScreenVisible = false
-    @Published var launchAtLogin = false
-    @Published var cleaningDurationSeconds = 120 {
-        didSet { defaults.set(cleaningDurationSeconds, forKey: "cleaningDurationSeconds") }
+    var notice: String? { didSet { publishState() } }
+    var accessibilityGranted = false { didSet { publishState() } }
+    var inputMonitoringGranted = false { didSet { publishState() } }
+    var isKeyboardLocked = false { didSet { publishState() } }
+    var remainingSeconds = 0 { didSet { publishState() } }
+    var isBlackScreenVisible = false { didSet { publishState() } }
+    var launchAtLogin = false { didSet { publishState() } }
+    var cleaningDurationSeconds = 120 {
+        didSet {
+            defaults.set(cleaningDurationSeconds, forKey: "cleaningDurationSeconds")
+            publishState()
+        }
     }
 
-    @Published var scrollEnabled = true {
+    var scrollEnabled = true {
         didSet {
             defaults.set(scrollEnabled, forKey: "scrollEnabled")
             applyScrollSettings()
+            publishState()
         }
     }
-    @Published var invertVertical = true {
+    var invertVertical = true {
         didSet {
             defaults.set(invertVertical, forKey: "invertVertical")
             applyScrollSettings()
+            publishState()
         }
     }
-    @Published var invertHorizontal = false {
+    var invertHorizontal = false {
         didSet {
             defaults.set(invertHorizontal, forKey: "invertHorizontal")
             applyScrollSettings()
+            publishState()
         }
+    }
+
+    private func publishState() {
+        onStatusItemUpdate?()
+        NotificationCenter.default.post(name: .moteStateDidChange, object: self)
     }
 
     var onStatusItemUpdate: (() -> Void)?
@@ -79,7 +94,6 @@ final class AppModel: ObservableObject {
             DispatchQueue.main.async {
                 self?.memory = sample.memory
                 self?.temperature = sample.temperature
-                self?.onStatusItemUpdate?()
             }
         }
 

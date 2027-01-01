@@ -1,5 +1,4 @@
 import AppKit
-import SwiftUI
 
 private final class KeyableBlackWindow: NSWindow {
     override var canBecomeKey: Bool { true }
@@ -36,9 +35,9 @@ final class BlackScreenController: NSObject {
             window.isReleasedWhenClosed = false
             window.hasShadow = false
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-            window.contentView = NSHostingView(rootView: BlackScreenView { [weak self] in
+            window.contentView = BlackScreenView { [weak self] in
                 self?.hide()
-            })
+            }
             window.makeKeyAndOrderFront(nil)
             windows.append(window)
         }

@@ -1,10 +1,10 @@
 .PHONY: test probe icon build install run
 
 test:
-	swift test
+	swift test --disable-sandbox
 
 probe:
-	swift run mote-probe
+	swift run --disable-sandbox mote-probe
 
 icon:
 	sh Scripts/build-icon.sh

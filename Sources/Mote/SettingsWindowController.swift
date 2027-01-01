@@ -1,5 +1,4 @@
 import AppKit
-import SwiftUI
 
 @MainActor
 final class SettingsWindowController: NSObject, NSWindowDelegate {
@@ -8,7 +7,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     func show(model: AppModel) {
         if let window {
-            NSApp.setActivationPolicy(.regular)
             NSApp.activate(ignoringOtherApps: true)
             window.makeKeyAndOrderFront(nil)
             return
@@ -22,15 +20,12 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         )
         window.title = "Mote 设置"
         window.contentMinSize = NSSize(width: 500, height: 480)
-        window.contentView = NSHostingView(
-            rootView: SettingsView().environmentObject(model)
-        )
+        window.contentViewController = SettingsViewController(model: model)
         window.delegate = self
         window.center()
         window.isReleasedWhenClosed = false
         self.window = window
 
-        NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
     }
@@ -46,7 +41,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             NSApp.setActivationPolicy(.accessory)
             return
         }
-        NSApp.setActivationPolicy(.regular)
+        // Mote stays a menu-bar-only agent even while Settings is visible.
+        NSApp.setActivationPolicy(.accessory)
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
     }
@@ -61,6 +57,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         NSApp.setActivationPolicy(.accessory)
         DispatchQueue.main.async {
             closingWindow.delegate = nil
+            closingWindow.contentViewController = nil
             closingWindow.contentView = nil
         }
     }
