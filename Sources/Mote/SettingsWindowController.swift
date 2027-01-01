@@ -52,6 +52,16 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        guard let closingWindow = notification.object as? NSWindow,
+              closingWindow === window else { return }
+        // Do not retain the Form, hosting view, or their rendering resources for
+        // the whole menu-bar session. The next opening creates a fresh window.
+        window = nil
+        restoreAfterOverlay = false
         NSApp.setActivationPolicy(.accessory)
+        DispatchQueue.main.async {
+            closingWindow.delegate = nil
+            closingWindow.contentView = nil
+        }
     }
 }

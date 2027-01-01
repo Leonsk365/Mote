@@ -1,12 +1,17 @@
 import AppKit
-import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var statusBarController: StatusBarController?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        ProcessInfo.processInfo.disableAutomaticTermination("Mote menu-bar monitoring remains active")
         NSApp.setActivationPolicy(.accessory)
-        let model = MoteApp.sharedModel
+        installMainMenu()
+        let model = MoteMain.sharedModel
         model.start()
+        statusBarController = StatusBarController(model: model)
+
         if !UserDefaults.standard.bool(forKey: "hasShownSettings") {
             model.showSettings()
             UserDefaults.standard.set(true, forKey: "hasShownSettings")
@@ -14,7 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        MoteApp.sharedModel.showSettings()
+        MoteMain.sharedModel.showSettings()
         return false
     }
 
@@ -23,31 +28,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        MoteApp.sharedModel.shutdown()
+        MoteMain.sharedModel.shutdown()
+    }
+
+    private func installMainMenu() {
+        let mainMenu = NSMenu()
+
+        let appItem = NSMenuItem()
+        let appMenu = NSMenu(title: "Mote")
+        appMenu.addItem(
+            withTitle: "退出 Mote",
+            action: #selector(NSApplication.terminate(_:)),
+            keyEquivalent: "q"
+        )
+        appItem.submenu = appMenu
+        mainMenu.addItem(appItem)
+
+        let fileItem = NSMenuItem()
+        let fileMenu = NSMenu(title: "文件")
+        fileMenu.addItem(
+            withTitle: "关闭窗口",
+            action: #selector(NSWindow.performClose(_:)),
+            keyEquivalent: "w"
+        )
+        fileItem.submenu = fileMenu
+        mainMenu.addItem(fileItem)
+        NSApp.mainMenu = mainMenu
     }
 }
 
-@MainActor
 @main
-struct MoteApp: App {
-    static let sharedModel = AppModel()
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var model = MoteApp.sharedModel
+enum MoteMain {
+    @MainActor static let sharedModel = AppModel()
 
-    var body: some Scene {
-        MenuBarExtra {
-            MenuContentView()
-                .environmentObject(model)
-                .onAppear { model.start() }
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: model.isKeyboardLocked ? "keyboard.badge.ellipsis" : "memorychip")
-                if let memory = model.memory {
-                    Text("\(Int(memory.usedPercentage.rounded()))%")
-                        .monospacedDigit()
-                }
-            }
+    @MainActor
+    static func main() {
+        let application = NSApplication.shared
+        let delegate = AppDelegate()
+        application.delegate = delegate
+        // NSApplication retains its delegate only weakly on some systems.
+        withExtendedLifetime(delegate) {
+            application.run()
         }
-        .menuBarExtraStyle(.window)
     }
 }
