@@ -8,7 +8,7 @@ Mote is an independent implementation inspired by the needs served by Mos and St
 
 - **External mouse natural scrolling**: reverses all three vertical wheel delta representations. Continuous input from trackpads and Magic Mouse is left unchanged. Optional horizontal reversal.
 - **Keyboard cleaning**: intercepts normal keyboard input instead of unloading or disconnecting a device. The mouse remains usable; `Esc` exits immediately, and a timer automatically unlocks the keyboard after 1, 2, or 5 minutes.
-- **Black-screen cleaning**: a pure-black overlay on every connected display. It does not power off the display or sleep the Mac. Click the black area to hide/show the small exit control, or press `Esc`.
+- **Black-screen cleaning**: a pure-black overlay on every connected display, plus temporary minimum backlight brightness on supported built-in displays. The pre-cleaning brightness is restored on exit and retried on the next launch after a forced quit. It does not sleep the Mac. Click the black area to hide/show the small exit control, or press `Esc`.
 - **Memory monitor**: used memory, physical memory, memory percentage, and Mote's own physical footprint. Used memory follows the Activity Monitor-style calculation: App Memory + Wired Memory + Compressed Memory. Sampling occurs every 3 seconds; no history is retained.
 - **Temperature monitor**: reads real thermal HID sensors every 9 seconds on supported Apple Silicon Macs. No `sudo`, `powermetrics`, helper daemon, or estimated values. Unsupported systems show an explanation instead of a fake temperature.
 - **Optional launch at login**: uses `SMAppService`, with no custom LaunchAgent installer.
@@ -42,7 +42,7 @@ codesign -d -r- /Applications/Mote.app
 # designated => identifier "app.mote.local" and certificate leaf = H"..."
 ```
 
-Normal code-only updates that retain the same certificate, bundle ID, and installation path should retain Accessibility and Input Monitoring grants. A new certificate, changed bundle ID, moved app, unsigned debug launch, certificate expiry, manually removed permission, or an OS security-policy change can require renewed authorization. Mote does not reset TCC or modify privacy permissions behind your back.
+Normal code-only updates that retain the same certificate, bundle ID, and installation path should retain System & App Protection Override (Accessibility on older macOS) and Input Monitoring grants. A new certificate, changed bundle ID, moved app, unsigned debug launch, certificate expiry, manually removed permission, or an OS security-policy change can require renewed authorization. Mote does not reset TCC or modify privacy permissions behind your back.
 
 ## First launch
 
@@ -58,6 +58,7 @@ The scroll reverser and keyboard cleaner use local Quartz event taps. Mote does 
 - Discrete-event detection deliberately leaves trackpads, Magic Mouse, high-resolution wheels, and vendor drivers that emit continuous events unchanged. Per-device rules for these devices are outside the first version's scope. Do not run Mote's reversal together with Mos or another wheel inverter, because two reversals cancel each other.
 - Keyboard cleaning is an event-interception mode, not a hardware disconnect. Touch ID, the power button, secure system input, and macOS-reserved behavior remain under system control. If authorization is missing, the cleaner reports the problem rather than pretending to be locked.
 - The temperature interface is an undocumented but long-used IOKit entry point resolved at runtime. It can change with macOS or hardware. The app fails visibly and never invents a reading.
+- Built-in brightness control uses the private DisplayServices framework, resolved at runtime; this is suitable for local use, not App Store distribution. If it is unavailable, Mote keeps the pure-black overlay and reports that brightness could not be changed. External displays use only the overlay, not DDC hardware writes.
 - A self-signed app is for local use; it is not Developer ID signed or notarized. Do not redistribute the private signing key.
 - Intel Macs can build the UI, but this first version does not include an SMC temperature fallback.
 
@@ -76,7 +77,7 @@ SwiftUI menu bar / settings / black-screen overlay
 ```
 
 - Only the latest memory and temperature samples are held in memory.
-- Preferences are stored locally with `UserDefaults`.
+- Preferences are stored locally with `UserDefaults`. Pre-cleaning built-in brightness is saved locally only to restore it after cleaning or a forced quit.
 - No analytics, ads, update service, web view, CloudKit, third-party package, or network client.
 - The `mote-probe` executable exists solely to make hardware data independently verifiable.
 
