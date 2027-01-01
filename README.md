@@ -9,7 +9,7 @@ Mote is an independent implementation inspired by the needs served by Mos and St
 - **External mouse natural scrolling**: reverses all three vertical wheel delta representations. Continuous input from trackpads and Magic Mouse is left unchanged. Optional horizontal reversal.
 - **Keyboard cleaning**: intercepts normal keyboard input instead of unloading or disconnecting a device. The mouse remains usable; `Esc` exits immediately, and a timer automatically unlocks the keyboard after 1, 2, or 5 minutes.
 - **Black-screen cleaning**: a pure-black overlay on every connected display, plus temporary minimum backlight brightness on supported built-in displays. The pre-cleaning brightness is restored on exit and retried on the next launch after a forced quit. It does not sleep the Mac. Click the black area to hide/show the small exit control, or press `Esc`.
-- **Memory monitor**: used memory, physical memory, memory percentage, and Mote's own physical footprint. Used memory follows the Activity Monitor-style calculation: App Memory + Wired Memory + Compressed Memory. Sampling occurs every 3 seconds; no history is retained.
+- **Memory monitor**: used memory, physical memory, and memory percentage, with Mote's own physical footprint measured once when the panel or settings opens. Used memory follows the Activity Monitor-style calculation: App Memory + Wired Memory + Compressed Memory. System sampling occurs every 3 seconds; Mote's own footprint is excluded from periodic sampling, and no history is retained.
 - **Temperature monitor**: reads real thermal HID sensors every 9 seconds on supported Apple Silicon Macs. No `sudo`, `powermetrics`, helper daemon, or estimated values. Unsupported systems show an explanation instead of a fake temperature.
 - **Optional launch at login**: uses `SMAppService`, with no custom LaunchAgent installer.
 
@@ -25,6 +25,7 @@ Mote is an independent implementation inspired by the needs served by Mos and St
 ```sh
 make test       # Core unit tests
 make probe      # Read real memory and temperature data once
+make icon       # Rebuild the Retina .icns with system tools
 make install    # Build, sign, and install /Applications/Mote.app
 make run        # Build, install, and launch the installed app
 ```
@@ -65,7 +66,8 @@ The scroll reverser and keyboard cleaner use local Quartz event taps. Mote does 
 ## Privacy and architecture
 
 ```text
-SwiftUI menu bar / settings / black-screen overlay
+AppKit status item (permanent)
+SwiftUI popover / settings / black-screen overlay (created on demand)
                        │
                  AppModel (MainActor)
           ┌────────────┼─────────────┐
@@ -76,7 +78,9 @@ SwiftUI menu bar / settings / black-screen overlay
                        Mach APIs          local IOKit HID APIs
 ```
 
+- The permanent menu bar entry is an AppKit `NSStatusItem`. Its SwiftUI popover is created on click and released after closing; settings likewise release their hosting view and window resources.
 - Only the latest memory and temperature samples are held in memory.
+- Periodic system-memory samples do not query Mote's own footprint. That value is read once when the menu or settings opens.
 - Preferences are stored locally with `UserDefaults`. Pre-cleaning built-in brightness is saved locally only to restore it after cleaning or a forced quit.
 - No analytics, ads, update service, web view, CloudKit, third-party package, or network client.
 - The `mote-probe` executable exists solely to make hardware data independently verifiable.
@@ -85,10 +89,12 @@ SwiftUI menu bar / settings / black-screen overlay
 
 - `Sources/Mote/`: native app, permissions, event taps, monitoring, and UI.
 - `Sources/MoteCore/`: testable memory, temperature, and scroll-rule logic.
+- `Resources/AppIconSource.png.base64`: compact text-encoded 1024 px source for the supplied app icon; decoded locally, never downloaded.
 - `Sources/MoteProbe/`: one-shot hardware diagnostic.
 - `Tests/MoteCoreTests/`: unit tests for calculations and filtering.
 - `Scripts/build-app.sh`: reproducible release packaging and stable signing.
 - `Scripts/setup-signing.sh`: one-time local certificate guidance.
+- `Scripts/build-icon.sh`: local 16–1024 px icon generation with `sips` and `iconutil`.
 
 ## License
 

@@ -33,7 +33,10 @@ mkdir -p "$MACOS" "$RESOURCES"
 cp "$BINARY" "$MACOS/Mote"
 cp "$ROOT/Resources/Info.plist" "$CONTENTS/Info.plist"
 printf 'APPL????' > "$CONTENTS/PkgInfo"
-if [ -f "$ROOT/Resources/AppIcon.icns" ]; then
+if [ -f "$ROOT/Resources/AppIconSource.png.base64" ]; then
+    sh "$ROOT/Scripts/build-icon.sh"
+    cp "$ROOT/.build/icon/AppIcon.icns" "$RESOURCES/AppIcon.icns"
+elif [ -f "$ROOT/Resources/AppIcon.icns" ]; then
     cp "$ROOT/Resources/AppIcon.icns" "$RESOURCES/AppIcon.icns"
 fi
 plutil -lint "$CONTENTS/Info.plist" >/dev/null
